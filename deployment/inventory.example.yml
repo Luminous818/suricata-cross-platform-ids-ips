@@ -1,0 +1,28 @@
+# Example sensor registry (documentation only)
+# Replace every placeholder in your private deployment repository; do not commit real IPs/secrets here.
+# Linux sensor hosts receive mirrored traffic and management on separate interfaces.
+linux_sensors:
+  - name: site-a-sensor-01
+    os_profile: linux-passive
+    site: site-a
+    management_address: REPLACE_WITH_PRIVATE_ADDRESS
+    monitor_interface: REPLACE_WITH_INTERFACE
+    mode: passive
+    suricata_version: PIN_TESTED_8_X_VERSION
+    collector: REPLACE_WITH_APPROVED_COLLECTOR
+
+windows_sensors:
+  - name: workstation-lab-01
+    os_profile: windows-passive
+    site: lab
+    management_address: REPLACE_WITH_PRIVATE_ADDRESS
+    mode: offline-or-approved-passive
+    suricata_version: PIN_TESTED_8_X_VERSION
+    collector: REPLACE_WITH_APPROVED_COLLECTOR
+
+protected_ranges:
+  gateway: [] # populate with approved CIDRs
+  dns: []
+  management: []
+  administrators: []
+  update_services: []

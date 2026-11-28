@@ -1,20 +1,20 @@
 # Cross-platform Suricata IDS/IPS portfolio project
 
-A defensive monitoring lab built around **Suricata 8.x**. Linux is the primary live-sensor platform and the only prospective IPS target. Windows and macOS are passive/offline targets only.
+A defensive Suricata monitoring project with **Linux and Windows deployment paths** plus an organisation rollout blueprint. Linux is the primary live sensor and only prospective IPS target. Windows uses passive/offline analysis; no Windows IPS is claimed.
 
-## Repository capabilities
+## Organisation integration
 
-- Linux Bash preflight and offline PCAP replay
-- Windows PowerShell 7 preflight and offline PCAP replay
-- Strict optional canary check for local SID `9900001`
-- Static UI concept; it is not a viewer or control plane
-- Architecture, platform policy, runbook, limitations, and test plan
+See [Organisation Deployment](docs/organization-deployment.md) for topology, phased rollout, fleet-management patterns (Ansible and Intune/GPO), SIEM/EveBox integration, change gates, monitoring, ownership, and rollback. Templates intentionally use placeholders: production addresses, interfaces, package sources, rules, collector destinations, and thresholds must be set by the deploying organisation.
 
-## Current status
+## Current repository tools
 
-No production installer, live capture service, EveBox deployment, authenticated backend, rule updater, rollback system, nftables enforcement, or Windows Firewall automation is included. Runtime behavior is not tested.
+- Linux Bash preflight and offline replay wrapper
+- Windows PowerShell 7 preflight and offline replay wrapper
+- Strict optional canary check against parsed EVE JSON for SID `9900001`
+- Example inventory and offline config template
+- Static UI concept only; no backend, authentication, or controls
 
-## Linux
+## Linux lab
 
 ```sh
 ./scripts/install-linux.sh --check --config /path/to/suricata.yaml
@@ -22,9 +22,7 @@ No production installer, live capture service, EveBox deployment, authenticated 
   --pcap /authorized/lab.pcap --output ./var/replay --strict
 ```
 
-`--strict` fails unless SID `9900001` is present in `eve.json`. This proves only the replay/canary path.
-
-## Windows PowerShell 7+
+## Windows lab (PowerShell 7+)
 
 ```powershell
 .\scripts\install-windows.ps1 -Check -ConfigPath C:\Suricata\suricata.yaml
@@ -32,25 +30,11 @@ No production installer, live capture service, EveBox deployment, authenticated 
   -PcapPath C:\Lab\authorized.pcap -OutputDirectory .\var\replay -Strict
 ```
 
-Windows scripts require the official Suricata executable on `PATH`. They do not install Npcap/Suricata or change Windows Firewall.
+For strict mode, configure EVE output at `<output>/eve.json`. Use authorized PCAPs only.
 
-## Test repository scripts
+## Status and limitations
 
-```sh
-./tests/test-scripts.sh
-```
-
-Shell syntax is locally verifiable. Live replay, Windows execution, and all failure-injection tests remain **not tested**.
-
-## Platform and safety boundaries
-
-- Linux: future passive IDS and separately approved inline IPS only
-- Windows: passive or offline analysis only
-- macOS: passive/offline documentation only
-- No file, script, or UI should be used to block traffic without topology review and isolated acceptance tests
-- Never block gateway, DNS, management, administrator, or update destinations
-
-Full documentation is in `docs/`. See [limitations](docs/limitations.md) and [test plan](docs/test-plan.md).
+These scripts are qualification helpers, not full installers or fleet automation. Production package/service setup, live capture configuration, ET Open scheduling/validation/rollback, EveBox deployment, bounded log storage, health monitoring, authenticated control plane, automatic blocks, and Linux IPS remain unimplemented. Windows driver/service support is release-specific. No runtime tests have been run here; see [test plan](docs/test-plan.md).
 
 ## License
 

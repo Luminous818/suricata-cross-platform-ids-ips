@@ -1,6 +1,8 @@
 # Suricata offline replay example
 
-This file is a template, not a claimed-tested deployment config. Copying it without the exact release's validation is unsafe. Preserve the local canary include and EVE-only logging when adapting it.
+This is a **non-production template** for PCAP replay only. It demonstrates the intended EVE JSON event output and inclusion of the local test rule concept. It is not a complete sensor config: capture backend, privilege handling, service settings, storage limits, and platform-specific paths are intentionally omitted.
+
+Use a config and rules directory from the exact Suricata release. Confirm config keys against that release's official docs and run `suricata -T -c <config>` before use. `scripts/replay-pcap.*` expects EVE output at `<output>/eve.json` for strict canary mode; configure the EVE filename accordingly.
 
 ```yaml
 vars:
@@ -24,14 +26,5 @@ outputs:
         - http
         - flow
 
-# Linux live capture is intentionally omitted.
-# Offline replay uses the -r PCAP and -l output arguments supplied by scripts.
+# No Linux/Windows live capture config is provided here.
 ```
-
-After installing Suricata 8.x, verify every key against the exact installed documentation and run:
-
-```sh
-suricata -T -c /path/to/suricata.yaml
-```
-
-Do not use this template as `/etc/suricata/suricata.yaml` without completing capture, runmode, resource, logging, and platform settings.

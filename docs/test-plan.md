@@ -2,37 +2,42 @@
 
 ## Current status: NOT TESTED
 
-Repository files have been committed, but Linux and Windows scripts have not been executed on target hosts in this environment. No exact OS versions, Suricata builds, configs, capture drivers, PCAPs, or test evidence were provided. The replay wrappers, canary, UI, and runtime behavior are not verified. Do not mark checklist items complete without evidence.
+Repository source has been committed but scripts have not been executed on target Linux or Windows hosts here. No exact OS versions, Suricata builds, configs, capture drivers, PCAPs, or test evidence were provided. No production, live capture, service, collector, fail-open, IPS, rollback, or authentication claim is verified.
 
-For every run record commit SHA, test date, OS/build, Suricata version, exact command, exit code, expected/actual result, and sanitized logs.
+For each test record commit SHA, test date, OS/build, Suricata version, exact command, exit code, expected/actual result, and sanitized evidence.
 
-## Linux acceptance
+## Script-only checks
 
 - [ ] `bash -n scripts/install-linux.sh scripts/replay-pcap.sh` succeeds.
-- [ ] Preflight rejects non-Linux, missing Suricata, and non-8.x version.
-- [ ] Config test failure returns non-zero; valid config is tested using installed binary.
-- [ ] `--check` leaves filesystem unchanged; `--apply` only creates chosen project-local marker.
-- [ ] Offline benign and authorized detection PCAPs produce expected outputs.
-- [ ] Canary SID 9900001 appears when rule is loaded and appropriate ICMP test traffic is replayed.
-- [ ] Replay does not invoke live capture or modify firewall state.
+- [ ] PowerShell parser validates both `.ps1` files on PowerShell 7.
+- [ ] Linux/Windows preflight rejects missing Suricata and non-8.x versions.
+- [ ] Config validation failure prevents replay.
+- [ ] Replay rejects a non-empty output directory so stale EVE data cannot satisfy strict checks.
+- [ ] Strict mode parses EVE JSON and requires an alert event with numeric SID 9900001.
+- [ ] Paths containing spaces work; no shell command string is constructed from paths.
+- [ ] Neither replay wrapper invokes live capture or changes firewall state.
 
-## Windows acceptance (PowerShell 7+)
+## Linux passive lab
 
-- [ ] Parse scripts using PowerShell parser; run PSScriptAnalyzer if available.
-- [ ] Preflight rejects missing Suricata and non-8.x version; config test failure blocks further work.
-- [ ] `-Check` makes no changes; `-Apply` creates only the chosen local marker.
-- [ ] Replay benign and authorized PCAPs; verify expected alert output and no firewall changes.
-- [ ] Verify native argument handling with paths containing spaces; no command-string construction.
-- [ ] Record exact Suricata build and capture driver for any separate live-capture test.
+- [ ] Validate configuration and rules using the exact installed binary.
+- [ ] Replay benign and authorized detection PCAPs; compare expected EVE events.
+- [ ] Canary SID 9900001 fires only when its rule is loaded and corresponding test traffic exists.
+- [ ] Verify EVE permissions/rotation/quota, packet/drop counters, resource usage and time sync.
+- [ ] Verify collector outage and full-disk behavior without host/network stall.
 
-## Shared content tests
+## Windows passive lab
 
-- [ ] Review local canary against installed Suricata's rule test mode.
-- [ ] Verify no secrets or real credentials in UI; UI is visibly labeled demo.
-- [ ] Inspect resulting EVE files for access and retention policy.
+- [ ] Test on supported Windows versions with documented official build/capture prerequisites.
+- [ ] Replay matching benign and authorized PCAPs; compare event fields.
+- [ ] Verify no firewall changes; test only approved passive live capture separately.
+- [ ] Record event output path, driver, service mode, and resource behavior.
 
-## Future production gates, not implemented
+## Organisation pilot and future IPS gates
 
-Before claiming production readiness, separately implement and test: ET Open scheduled update with candidate validation and rollback; live reload behavior; bounded EVE storage and rotation; systemd hardening/watchdog/resource limits on Linux; Windows service configuration if supported; EveBox deployment with management-only binding/TLS/auth; backend auth/CSRF/audit/input validation; packet-drop and canary alerts; failure injection (engine crash/hang, bad rule/config, full disk, flood, reload under load); and Linux IPS fail-open, protected allowlist, TTL/cap/dry-run, staged rollout and one-command revert.
+- [ ] Confirm topology, protected ranges, ownership, retention, SOC response and rollback.
+- [ ] Deploy one pilot sensor, verify EVE forwarding and central health/packet-drop/rule-age/canary monitoring.
+- [ ] Test configuration-management rollout and rollback in lab.
+- [ ] Linux IPS remains a separate future gate: NFQUEUE vs AF_PACKET justified; allowlist enforced in firewall; fail-open demonstrated; staged alert-only then approved drops; TTL/cap/dry-run and revert tested.
+- [ ] Failure injection in isolated lab: engine kill/hang, bad rules/config, full disk, flood, reload under load, collector outage, host reboot, allowlist attempt, and unauthorized control-plane requests.
 
-Do destructive/load/failure tests only in isolated labs. A planned test is not a passed test.
+Planned tests are not passed tests. Do not test failure/flood behavior on production or third-party networks.
