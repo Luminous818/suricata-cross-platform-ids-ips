@@ -1,45 +1,52 @@
 # Cross-platform Suricata IDS/IPS portfolio project
 
-A defensive network-monitoring project designed around **Suricata**, not a custom packet parser or signature engine. Linux is the production target for inline IPS and enforcement. Windows and macOS are passive IDS / offline-PCAP targets in this initial phase; this repository does not claim feature parity across operating systems.
+A defensive network-monitoring project built around **Suricata**, not a custom packet parser, signature engine, or protocol decoder. Linux and Windows receive separate, platform-appropriate workflows. Linux is the only planned inline IPS platform; Windows is passive IDS/offline PCAP only in this project. macOS remains a documented passive-analysis option.
 
-> **Status: early portfolio scaffold.** Documentation, a safe Linux preflight installer, a harmless canary rule, a static UI concept, and a verification plan are present. No live firewall enforcement, automatic blocking, privileged control API, EveBox deployment, or production-ready service hardening is implemented yet. Do not put this scaffold inline on a production network.
+> **Status: portfolio lab scaffold, not production-ready.** This repo now includes Linux and Windows preflight checks and safe offline-PCAP replay wrappers. The wrappers do not configure live capture or firewall enforcement. There is no backend/control API, authenticated UI, automatic blocking, production installer, or demonstrated fail-open behavior. Do not deploy inline.
 
-## What it is intended to do
+## What works in the repo
 
-- **Linux:** Suricata 8.x passive monitoring first; a later, explicitly opt-in Linux IPS phase may use nftables/NFQUEUE when a reviewed topology and allowlist are supplied.
-- **Windows:** Suricata passive monitoring or offline PCAP analysis where supported by the selected official build and capture driver.
-- **macOS:** Passive monitoring/offline analysis where supported by the selected build and libpcap. No inline IPS claim.
-- **Rules:** Emerging Threats Open via `suricata-update`, plus an isolated local rules file. Rule updates must be tested before activation.
-- **Triage:** EveBox is the intended maintained alert viewer; it is not installed or configured by the current scaffold.
-- **Control UI:** `ui/index.html` is a static, clearly marked mock-up; it is not connected to sensors or capable of changing firewall state.
+- **Linux:** `scripts/install-linux.sh` checks Linux + Suricata 8.x, can optionally test a supplied config with `suricata -T`, and has a clearly limited local-state-directory mode.
+- **Windows:** `scripts/install-windows.ps1` performs equivalent OS/version checks and optional config validation. It does not install packages or configure a capture driver/service.
+- **Offline PCAP:** `scripts/replay-pcap.sh` and `scripts/replay-pcap.ps1` validate config then run Suricata against an explicitly supplied PCAP. These do not modify firewall/network settings.
+- **Rules:** `rules/local.rules` has a harmless ICMP echo-request canary for a controlled lab. It is not automatically installed.
+- **UI:** `ui/index.html` is a static sample-only operator layout, not connected to a sensor or secure control UI.
 
-See [architecture](docs/architecture.md), [platform support](docs/platform-support.md), [installation and runbook](docs/runbook.md), [test plan](docs/test-plan.md), and [limitations](docs/limitations.md).
+## Quick start
 
-## Quick start (Linux preflight only)
-
-The script does **not** install packages, change Suricata configuration, start a service, modify firewall rules, or enable packet capture. It checks for Suricata 8.x and creates a project-local state directory. Review it before running:
+### Linux
 
 ```sh
-./scripts/install-linux.sh --check
-./scripts/install-linux.sh --apply --state-dir ./var
+./scripts/install-linux.sh --check --config /path/to/suricata.yaml
+./scripts/replay-pcap.sh --config /path/to/suricata.yaml \
+  --pcap /path/to/authorized-lab.pcap --output ./var/replay
 ```
 
-This is not a full sensor installation. Configure and validate Suricata against your own topology using the official documentation before enabling capture. See the [runbook](docs/runbook.md).
+### Windows PowerShell 7+
 
-## Canary rule
+```powershell
+.\scripts\install-windows.ps1 -Check -ConfigPath C:\path\to\suricata.yaml
+.\scripts\replay-pcap.ps1 -ConfigPath C:\path\to\suricata.yaml `
+  -PcapPath C:\path\to\authorized-lab.pcap -OutputDirectory .\var\replay
+```
 
-`rules/local.rules` contains a harmless ICMP canary intended for a controlled lab. It is not automatically installed or enabled. The exact test procedure and expected evidence are in the test plan. Do not generate test traffic on networks you do not own or administer.
+The commands require an installed Suricata 8.x binary. They do not download Suricata, install drivers, enable live capture, change firewall policy, or promise that a config written for one OS works on another. Run PCAPs only when authorized.
 
-## Safety and scope
+## Platform split
 
-- Start in passive IDS mode. Never enable inline mode without a tested bypass/fail-open design, explicit interface mapping, and an out-of-band recovery path.
-- Do not use the example canary, UI mock, or preflight script as evidence that detection, IPS, rollback, or fail-open behavior has been tested.
-- Never block gateways, DNS, management networks, administrator addresses, or update infrastructure. The enforcement layer must enforce exclusions independently of signatures.
-- Config keys and command options vary by release and platform. Pin the version you deploy and validate its exact config using that installed binary's test mode.
+- **Linux:** intended primary sensor. Begin passive. IPS is a future, separate phase requiring a confirmed topology, protected allowlist, and tested fail-open behavior.
+- **Windows:** passive capture only when the selected official build and supported capture driver permit it; offline PCAP is the portable demonstration path. No IPS enforcement is implemented or claimed.
+- **macOS:** passive/offline only, subject to exact release support.
+
+See [platform support](docs/platform-support.md), [architecture](docs/architecture.md), [runbook](docs/runbook.md), [test plan](docs/test-plan.md), and [limitations](docs/limitations.md).
+
+## Still not implemented
+
+Full OS-specific package installation, production Suricata configs and service units, ET Open update scheduling/validation/rollback, EveBox deployment, bounded EVE log management, watchdog and resource limits, alert/canary monitoring, authenticated management backend, audit logs, automatic blocklist/TTL/cap/dry-run, Linux IPS/NFQUEUE or AF_PACKET, Windows IPS, staged drop rules, rollback command, and failure-injection tests. These are listed explicitly rather than represented as completed.
 
 ## Verification status
 
-No target host, network interfaces, management allowlist, throughput, or test PCAPs were provided. Repository files have not been executed on a sensor. All runtime, failure-injection, and cross-platform behavior is therefore **not tested**. See [test plan](docs/test-plan.md) for acceptance criteria and an honest test report template.
+Repository source was added via GitHub. Scripts have **not been executed** on Linux or Windows here. No target host, exact OS release, capture driver, config, PCAP, interfaces, allowlist, throughput, or test evidence was supplied. See [test plan](docs/test-plan.md); runtime claims remain **not tested** until run and recorded on the target platforms.
 
 ## License
 

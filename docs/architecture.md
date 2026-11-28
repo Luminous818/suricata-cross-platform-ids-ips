@@ -1,48 +1,28 @@
 # Architecture and component inventory
 
-## Operating principle
+Suricata provides packet inspection and alerting. Existing maintained tools should provide rule acquisition and alert triage. The project keeps custom code limited to safe wrappers and does not implement a packet parser, signature engine, or alert viewer.
 
-The project treats the host OS and capture mechanism as first-class design inputs. Suricata provides packet inspection and alerting. Existing tools provide rule acquisition and alert triage. Custom code is limited to carefully scoped glue and must not replace packet parsing, signature matching, or alert viewing.
-
-## Platform and mode matrix
-
-| Platform | Initial intended mode | Inline enforcement | Status |
-|---|---|---|---|
-| Linux | Passive IDS, live capture or PCAP | Potential later phase only; Linux firewall integration and topology-specific review required | Preflight scaffold only |
-| Windows | Passive IDS / offline PCAP where the selected build and capture driver support it | Not included; do not treat as production IPS | Documentation only |
-| macOS | Passive IDS / offline PCAP where supported by the selected build and libpcap | Not included | Documentation only |
-
-Cross-platform means shared operating procedures and rule concepts, not identical features or a single universal installer. A sensor cannot capture traffic that is not delivered to its interface; host-local capture is not equivalent to a network TAP/SPAN feed.
-
-## Intended components
-
-| Component | Type | Purpose / current state |
+| Component | Type | State |
 |---|---|---|
-| Suricata 8.x | Existing tool | Detection engine and protocol decoders. Must be installed and configured from official, version-matched documentation. |
-| `suricata-update` + ET Open | Existing tool / ruleset | Rule acquisition and update mechanism. Not configured by this scaffold. |
-| `rules/local.rules` | Config/rule | Harmless lab canary only; not automatically loaded. |
-| EveBox | Existing tool | Intended alert triage UI. Not deployed yet; avoid writing a custom alert viewer. |
-| Linux preflight script | Custom code | Checks OS and Suricata major version; optionally creates a project-local state directory. No firewall or service changes. |
-| `ui/index.html` | Static UI prototype | Demonstrates proposed operator information hierarchy with sample values. No API, authentication, or actions. |
-| Future control API | Not implemented | Any privileged firewall component must be a separate least-privilege service, use typed validated input (IP library), avoid shell interpolation, enforce allowlists itself, and audit changes. |
+| Suricata 8.x | Existing tool | Required separately; actual build is platform-specific |
+| `suricata-update` / ET Open | Existing tool/rules | Not configured or scheduled by this repo |
+| `rules/local.rules` | Local rule config | Harmless lab canary only; not automatically loaded |
+| Linux preflight + PCAP wrapper | Custom shell glue | Version/config check and offline replay; no firewall/service mutations |
+| Windows preflight + PCAP wrapper | Custom PowerShell glue | PowerShell 7; version/config check and offline replay; no firewall/service mutations |
+| EveBox | Existing tool | Intended alert triage; not installed/configured |
+| `ui/index.html` | Static prototype | Sample-only; no API/auth/action |
+| IPS enforcement/API | Not implemented | Must be separately designed from actual topology and reviewed before privileges are added |
 
-## Intended Linux deployment shape (future phase)
+## Data path
 
-1. A dedicated sensor host receives traffic through a SPAN/TAP, separate from the management interface.
-2. Suricata initially runs passive; EVE JSON is stored with bounded retention and disk monitoring.
-3. EveBox reads alerts for operator triage.
-4. A later IPS phase is selected only after topology review. NFQUEUE with an explicit queue bypass policy is the provisional Linux choice when filtering routed/host firewall traffic; AF_PACKET is a different L2 inline topology and must not be interchanged casually.
-5. Temporary blocks, if ever implemented, live in a firewall set with per-entry TTL, hard global cap, dry-run default, and immutable protected-address exclusions.
-6. A separate management-only UI/API controls only reviewed operations. It does not expose a shell or accept arbitrary firewall/rule commands.
+For current supported workflows, an operator provides a Suricata config and an authorized PCAP. Wrapper checks config with the installed binary's test mode and invokes offline replay with explicit arguments. Suricata writes configured outputs to the chosen output directory. This is not a live network sensor pipeline.
 
-The Linux IPS choice is provisional, not a recommendation to apply a generic queue rule. NFQUEUE and AF_PACKET have different packet paths and failure characteristics. Select only after interface topology, kernel, firewall ownership, throughput, and recovery access are known. macOS and Windows support in this repository is passive-only by design.
+Future Linux passive deployment may receive mirrored traffic via TAP/SPAN on a dedicated monitored interface, with separate management connectivity. Windows passive capture depends on the selected official build and driver; offline PCAP avoids that hardware/driver dependency for demos. macOS is documentation-only in this implementation.
 
-## Safety invariants required before an IPS release
+## IPS is a distinct future topology decision
 
-- Fail open by default; document and test any fail-closed option as a deliberate availability tradeoff.
-- Management interface is distinct from monitored interfaces; no UI listeners on monitored links.
-- Gateway, DNS, management, admin, and update destinations are protected by enforcement-layer allowlists.
-- Updates are staged: alert-only first, then operator-approved drop categories only; one-command revert.
-- Every candidate config/ruleset passes the exact installed Suricata test command; activation and rollback behavior are tested before use.
-- Engine restart/reload, queue overflow, overload, full disk, and loss of management connectivity are tested in an isolated lab.
-- No production claim until tests have a dated report and evidence.
+Linux NFQUEUE and AF_PACKET are not interchangeable. The former integrates with a host firewall queue/packet path; the latter is a layer-2 inline capture arrangement. Actual routing/bridging, kernel, firewall manager, NICs, performance, and bypass design determine choice. No generic firewall rule should be copied to production. Windows and macOS IPS are not supported by this project.
+
+## Required safety properties for future enforcement
+
+Fail-open by default; verified queue/bypass behavior; immutable firewall-layer exclusions for gateway, DNS, management, admin, and update services; TTL and cap on temporary blocks; dry-run default; approved rule classes only; staged rollout and one-command revert; separate management interface; privilege separation; authenticated/TLS/CSRF-protected/audited management; validated IP inputs via library; no shell interpolation; full failure-injection evidence. None is implemented yet.

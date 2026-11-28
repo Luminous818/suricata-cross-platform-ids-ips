@@ -1,68 +1,50 @@
-# Installation and operator runbook (scaffold)
+# Installation and operator runbook
 
 ## Scope and preconditions
 
-The included installer is deliberately a **preflight**, not a production deployment script. It does not install Suricata or EveBox, edit `/etc/suricata`, create a systemd unit, enable capture, change nftables, open ports, or configure authentication. Those operations depend on distro, topology, addresses, package sources, and the exact installed Suricata build.
+This repository provides safe preflight and offline-PCAP wrappers for Linux and Windows. These are not full package installers and do not install drivers, configure services, enable live capture, set up EveBox, modify firewall policy, or make the host production-ready.
 
-Before deploying, document:
+Before live deployment, record OS/version, Suricata build/version, capture backend/driver, monitored and management interfaces, TAP/SPAN path, protected gateway/DNS/admin/update addresses, throughput/packet rate, storage, and out-of-band recovery. Do not enable inline inspection with unknown topology or no recovery path.
 
-- OS and exact release, kernel, Suricata build/version, and package source.
-- Monitored interfaces and whether traffic arrives via TAP/SPAN; management interface and out-of-band access.
-- Gateway, DNS, admin, management, and update-service addresses (protected allowlist).
-- Expected throughput, packet rate, NICs/offload settings, storage capacity and retention.
-- IDS-only vs IPS; for IPS, traffic path, Linux firewall manager, bypass behavior, and recovery procedure.
-
-Do not proceed to inline mode if any of these are unknown.
-
-## Linux preflight
-
-Review `scripts/install-linux.sh`, then run:
+## Linux
 
 ```sh
-./scripts/install-linux.sh --check
-./scripts/install-linux.sh --apply --state-dir ./var
+./scripts/install-linux.sh --check --config /path/to/suricata.yaml
+./scripts/install-linux.sh --apply --config /path/to/suricata.yaml --state-dir ./var
+./scripts/replay-pcap.sh --config /path/to/suricata.yaml --pcap ./lab.pcap --output ./var/replay
 ```
 
-`--check` is non-mutating. `--apply` only creates the requested local state directory and writes a marker; it does not install or activate services. This behavior is intentional until host-specific information is supplied.
+`--check` checks the OS and Suricata 8.x version; if `--config` is supplied it runs `suricata -T -c`. `--apply` only creates a project-local directory and marker. Replay validates the config and reads an offline PCAP. It uses no live interface or firewall. Review the script before running.
 
-## Manual sensor setup (operator-owned)
+## Windows (PowerShell 7+)
 
-1. Install a supported Suricata release and `suricata-update` using the official instructions for the chosen OS/release.
-2. Create and review a config appropriate to the exact capture backend/topology. Start with passive mode and a management path that does not depend on the sensor's monitored NIC.
-3. Add ET Open and the local rules file using the official `suricata-update` workflow. Inspect generated config/rules paths rather than assuming distro defaults.
-4. Run Suricata's config/rule test mode using the exact installed binary and config. Do not activate if validation fails.
-5. Start passively; confirm the process, EVE output, disk growth/rotation, packet/drop counters, and a controlled canary alert.
-6. Deploy EveBox in its documented SQLite mode for a small lab, bound to management access only. Put it behind a TLS reverse proxy with authentication, CSRF protection for state-changing endpoints, and audit logging before remote access.
-7. Keep this project's static UI prototype disconnected from real credentials and firewall actions.
+Install Suricata and its capture prerequisites using the official instructions for the chosen Windows release/build. This project does not bundle the binary, install Npcap, install a Windows service, or configure live capture.
 
-## Rule update / rollback policy
+```powershell
+.\scripts\install-windows.ps1 -Check -ConfigPath C:\Suricata\suricata.yaml
+.\scripts\install-windows.ps1 -Apply -ConfigPath C:\Suricata\suricata.yaml -StateDirectory .\var
+.\scripts\replay-pcap.ps1 -ConfigPath C:\Suricata\suricata.yaml `
+  -PcapPath C:\Lab\sample.pcap -OutputDirectory .\var\replay
+```
 
-The production updater is not implemented here. When added, it must:
+Replay is the recommended portable portfolio demo. Configs and capture drivers are not guaranteed cross-platform. No Windows IPS/firewall enforcement is implemented.
 
-- Fetch ET Open and local rules into a candidate directory; never overwrite the known-good set first.
-- Record source, version/timestamp, hashes, and update result.
-- Validate the candidate with the exact installed Suricata config/test mode.
-- Promote using an atomic switch or documented equivalent, then use Suricata's supported live rule reload mechanism only after testing that exact version/run mode.
-- Verify the new rule count and canary; on any failed validation/reload/health check, restore the previous set and prove rollback.
-- Rate-limit updates, alert on stale rules, and preserve the last known-good ruleset.
+## Rules and canary
 
-Do not infer that a live reload or a service restart is safe for every capture mode. Test the actual selected run mode under representative load.
+`rules/local.rules` is a lab-only ICMP echo-request canary; it is not installed or loaded automatically. Add rules only through the supported, version-matched Suricata rule workflow. ET Open acquisition/update scheduling is not implemented. Before any rule activation, preserve the current files, validate candidate config/rules with the exact installed binary, and verify canary events in EVE output.
 
-## IPS and temporary blocking
+Canary test: in an isolated owned lab, ensure the local rule is actually included by the config, send one ICMP echo request through the sensor/replay path, and verify an alert with SID 9900001 in the output. This proves only that narrow path; it does not prove broad visibility or alert quality. No canary scheduler/monitor exists yet.
 
-Not implemented. Do not apply a generic NFQUEUE/firewall example to a live host. A future Linux IPS component must have fail-open by default, verified queue bypass, protected allowlist in enforcement rules, TTL per block, global cap, dry-run default, input parsing with a vetted IP library, no shell-string construction, and a one-command revert. Fail-closed is only appropriate where the owner explicitly prioritizes containment over availability and has tested out-of-band recovery.
+## Rule updates, logging, and alert triage (not automated here)
 
-## Routine operations
+Production rule staging/atomic promotion/live reload/rollback, EVE log rotation and quota, alerts on packet drops or stale rules, and EveBox setup remain operator tasks. Consult official docs for the exact release and run mode. Do not assume live reload semantics are identical across platforms/modes. A production deployment must test candidate rules before activation, keep a known-good copy, verify health after reload, and prove rollback.
 
-- Check engine health, rules age, loaded rule count, capture/drop counters, disk use, log rotation, and canary evidence.
-- Investigate false positives by reviewing the alert context and tuning a narrow local exception; do not disable broad rule groups without recording the reason and expiry/review date.
-- Preserve relevant EVE events and PCAPs according to policy; restrict access and protect sensitive metadata.
-- Upgrade in a lab first and keep package, config, rules, and known-good rollback artifacts.
+EveBox is the intended existing alert viewer; this repo does not deploy it. For remote UI use, bind to management access only and provide TLS/authentication/CSRF protection/auditing through a reviewed deployment. The included `ui/index.html` is only a static mock and must not be used for operator actions.
 
-## Incident handling
+## IPS and blocking
 
-1. Confirm alert context and validate time, sensor, direction, signature, and affected asset.
-2. Correlate with endpoint, firewall, DNS, and identity telemetry; Suricata alert alone is not proof of compromise.
-3. Preserve logs/PCAP evidence under the organization's retention and privacy policy.
-4. Contain through the organization's approved firewall/endpoint process. This scaffold does not auto-block.
-5. Record disposition, false-positive tuning, and follow-up actions.
+Not implemented. Linux IPS must be a separately reviewed project phase after topology is known. Choose NFQUEUE or AF_PACKET based on actual packet path; do not copy generic firewall snippets. Require fail-open by default, verified bypass, enforcement-layer immutable exclusions for gateway/DNS/management/admin/update endpoints, dry-run and per-block TTL, a global cap, staged alert-only deployment, approved drop categories, and one-command revert. Fail-closed is an explicit availability tradeoff requiring out-of-band recovery. Windows IPS is out of scope.
+
+## Incidents and tuning
+
+Review alert context and correlate with endpoint, firewall, DNS, and identity telemetry. A Suricata alert is not proof of compromise. Preserve relevant EVE/PCAP evidence under privacy and retention policy. Tune false positives narrowly, record a reason and review date, and do not disable broad groups without change approval. Network IDS does not replace patching, endpoint security, backups, or incident response.

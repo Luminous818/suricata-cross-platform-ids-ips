@@ -1,12 +1,12 @@
 # Limitations and security notes
 
-- **Encryption:** Without authorized decryption, Suricata cannot inspect encrypted application payloads. Depending on protocol, handshake, version, configuration, and available metadata, it may still observe flow behavior, endpoints, timing/volume, TLS SNI when exposed, certificates/handshake metadata, and supported fingerprints such as JA3/JA4 where configured/available. Encrypted ClientHello, protocol changes, and missing metadata can reduce visibility. Do not treat fingerprints as identity or proof of malicious activity.
-- **False positives and misses:** Every ruleset can produce false positives and miss activity. ET Open is not a guarantee of coverage. Validate alerts in context and tune narrowly.
-- **No endpoint replacement:** Network detection does not replace patching, endpoint detection/response, identity security, backups, or incident response.
-- **Capture limits:** SPAN/TAP congestion, driver/offload behavior, packet loss, asymmetric routing, encryption, unsupported protocols, and sensor overload can hide traffic. A host capture sees only traffic delivered to that host/interface.
-- **Platform differences:** Linux is the only planned inline target. Windows and macOS in this project are passive-only and their capture support depends on official builds and drivers. No universal cross-platform IPS is provided.
-- **Firewall safety:** Automated blocking is not implemented. Future enforcement must fail open by default and protect gateway, DNS, management, admin, and update destinations in the firewall layer itself.
-- **Canary:** A canary proves a narrow path from test traffic through a configured rule to an event. It does not prove complete visibility, ruleset quality, or detection of real attacks.
-- **Privacy:** EVE metadata and packet captures may contain sensitive personal, business, or authentication-related data. Apply access control, retention, encryption-at-rest policy, and legal review.
-- **Security updates:** Suricata is exposed to untrusted packet data and must be patched. Verify advisories and fixed versions from official release notes; do not rely on an unverified claim that one version fixed a particular vulnerability count.
-- **Current code state:** Installer is preflight only. UI is a static demo. There is no backend, auth, TLS, CSRF implementation, automatic rule update/rollback, systemd hardening, log quota, alert-driven block service, or IPS mode switch yet.
+- Encrypted application payloads are not inspectable without authorized decryption. Depending on protocol and configuration, metadata may include exposed SNI, certificates/handshake details, supported TLS fingerprints such as JA3/JA4, endpoints, timing/volume, and flow behavior. ECH and protocol changes can hide metadata. Fingerprints are not identity or proof of malicious activity.
+- Every ruleset can have false positives and misses. ET Open is not a coverage guarantee.
+- Network monitoring does not replace patching, endpoint security, identity security, backups, or incident response.
+- SPAN/TAP loss, asymmetric routing, offload/driver behavior, unsupported protocols, encryption, or overload can reduce visibility.
+- Linux and Windows workflows are separate. Windows in this repo is passive/offline only; no Windows IPS is claimed. macOS is documentation-only.
+- The wrappers test configs and replay offline files; they are not installers for Suricata, EveBox, drivers, services, log policy, or UI security.
+- The UI is static sample content. It has no authentication, TLS, CSRF defenses, API, audit trail, or actions.
+- Automatic blocking, block TTL/cap/dry-run, protected allowlists, live rule updates/rollback, canary scheduler/alert, EveBox integration, resource limits/watchdog, and production log quotas are not implemented.
+- PCAP/EVE data may contain sensitive information; set access, retention, and legal controls.
+- Patch Suricata using official advisories and release notes. Do not repeat vulnerability counts or fixed-version claims without verifying primary sources.
