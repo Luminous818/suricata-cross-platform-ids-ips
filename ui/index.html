@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Sensor console — UI concept</title>
+  <style>
+    :root{color-scheme:light dark;--bg:#edf2f2;--paper:#fff;--ink:#172a2c;--muted:#52696b;--line:#c7d5d4;--accent:#087e76;--ok:#176b4a;--warn:#7b5200;--mono:ui-monospace,"Cascadia Code",monospace;font:16px/1.5 system-ui,sans-serif}
+    @media(prefers-color-scheme:dark){:root{--bg:#121c1d;--paper:#1b292a;--ink:#e7f0ef;--muted:#a9bfbd;--line:#3a5152;--accent:#61d1c2;--ok:#77d6a8;--warn:#ffd16c}}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink)}header,main{max-width:1120px;margin:auto;padding:1.25rem}header{display:flex;align-items:flex-end;justify-content:space-between;gap:1rem;border-bottom:1px solid var(--line)}h1{font-size:clamp(1.6rem,4vw,2.4rem);line-height:1.1;margin:0}h2{font-size:1.1rem;margin:0 0 .75rem}p{margin:.25rem 0;color:var(--muted)}.mode{font:600 .85rem var(--mono);color:var(--warn)}.banner{margin:1rem 0;padding:.75rem 1rem;border-left:4px solid var(--warn);background:var(--paper)}.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:1rem}.panel{grid-column:span 6;background:var(--paper);border:1px solid var(--line);padding:1rem;min-width:0}.wide{grid-column:span 12}.reading{display:flex;flex-wrap:wrap;gap:1.5rem}.reading strong{display:block;font:600 1.4rem var(--mono)}table{width:100%;border-collapse:collapse;text-align:left}th,td{padding:.55rem .4rem;border-bottom:1px solid var(--line);overflow-wrap:anywhere}th{color:var(--muted);font-weight:600}.pill{color:var(--ok);font-weight:650}button{font:inherit;padding:.5rem .75rem;border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:3px}button:disabled{opacity:.6}button:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:3px}.foot{font-size:.875rem}@media(max-width:680px){header{display:block}.mode{display:block;margin-top:.75rem}.panel{grid-column:span 12}main{padding:.75rem}}
+  </style>
+</head>
+<body>
+  <header>
+    <div><h1>Sensor console</h1><p>Operator view concept · sample data only</p></div>
+    <span class="mode">DEMO — NOT CONNECTED</span>
+  </header>
+  <main>
+    <p class="banner" role="status">This prototype has no backend, authentication, live sensor data, or control actions. Do not enter credentials or rely on these values.</p>
+    <div class="grid">
+      <section class="panel" aria-labelledby="health"><h2 id="health">Sensor health</h2><div class="reading"><div><strong>Unknown</strong><span>Engine status</span></div><div><strong>—</strong><span>Packets dropped</span></div><div><strong>—</strong><span>Rules loaded / age</span></div><div><strong>—</strong><span>Disk used</span></div></div></section>
+      <section class="panel" aria-labelledby="mode"><h2 id="mode">Detection mode</h2><p>Mode switching is intentionally unavailable in this demo.</p><button disabled aria-disabled="true">Switch mode (not connected)</button></section>
+      <section class="panel" aria-labelledby="blocks"><h2 id="blocks">Temporary blocks</h2><p>No blocklist is connected. Protected addresses must be enforced in the firewall itself.</p><button disabled aria-disabled="true">Manage blocks (not connected)</button></section>
+      <section class="panel" aria-labelledby="rules"><h2 id="rules">Rules and canary</h2><p>Rule update, validation, rollback, and canary checks are not implemented.</p><button disabled aria-disabled="true">Update rules (not connected)</button></section>
+      <section class="panel wide" aria-labelledby="alerts"><h2 id="alerts">Top signatures and sources · last 24 hours</h2><table><thead><tr><th>Signature</th><th>Source</th><th>Count</th></tr></thead><tbody><tr><td colspan="3">No live events — this is a UI layout prototype.</td></tr></tbody></table><p class="foot">The intended alert triage tool is EveBox. This page is not an alert viewer.</p></section>
+    </div>
+  </main>
+</body>
+</html>

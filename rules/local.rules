@@ -1,0 +1,1 @@
+alert icmp any any -> any any (msg:"PORTFOLIO harmless IDS canary"; itype:8; sid:9900001; rev:1;)
